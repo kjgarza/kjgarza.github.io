@@ -57,7 +57,7 @@ Invoke the `find-kristian-jobs` skill, Full Search mode (its budgets and freshne
 
 Score each new posting with the find-kristian-jobs matrix, then apply the modifiers and thresholds from `references/decision-policy.md`. Record `score`, `recommendation`, and the decided action in the ledger (`scored`). Apply the policy actions:
 
-- **AUTO-PREPARE**: run the full generate-application skill (analysis, cv-data.js, cover letter, **application-questions.md**) and `find-linkedin-contacts`, end-to-end, without asking. Ledger → `prepared`, with `package`, `answers`, `contacts` fields set.
+- **AUTO-PREPARE**: run the full generate-application skill (analysis, cv-data.json, cover letter, **application-questions.md**) and `find-linkedin-contacts`, end-to-end, without asking. Ledger → `prepared`, with `package`, `answers`, `contacts` fields set.
 - **NOTIFY-ONLY**: ledger → `scored`, include in report for human decision.
 - **PASS**: ledger → `passed` with one-line reason. Never silently drop a job — every discovered URL gets a ledger entry.
 
@@ -97,7 +97,7 @@ Kristian found this posting himself and wants to know whether it fits and, if it
 2. **Fetch.** `bash .claude/skills/find-kristian-jobs/scripts/fetch-job.sh "<url>"`. Closed, or older than 5 months → ledger `expired` with a note, report, stop. Otherwise add the URL as `discovered` if it is new.
 3. **Score** with the find-kristian-jobs matrix, then the modifiers in `references/decision-policy.md`. Ledger → `scored` with `score`, `recommendation`, and the action.
 4. **Decide.** Kristian choosing the posting is the human decision NOTIFY-ONLY waits for, so the bar is the PASS line, not the AUTO-PREPARE one:
-   - modified score ≥ 60 → ledger `preparing`, then run generate-application end-to-end (analysis, cv-data.js, rendered CV, application-questions.md, cover letter) and `find-linkedin-contacts`. Ledger → `prepared` with `package`, `answers`, `contacts` set.
+   - modified score ≥ 60 → ledger `preparing`, then run generate-application end-to-end (analysis, cv-data.json, rendered CV, application-questions.md, cover letter) and `find-linkedin-contacts`. Ledger → `prepared` with `package`, `answers`, `contacts` set.
    - < 60 → ledger `passed` with the one-line reason in `notes`. No package.
 5. **Report** in the final message only — no run-summary file, no Telegram, no PushNotification; the caller relays it. At most eight plain-text lines: company and role, score and recommendation, the ledger status, the package path, every `⚠️ NEEDS INPUT` field, and the single next action (usually "review answers, then `/job-pipeline submit <url>`").
 
@@ -116,7 +116,7 @@ These are organisations, not job URLs: **do not add them to `leads/pipeline.json
 
 ## Mode: Approve
 
-Set the job's status to `approved`. Verify the package is complete (analysis, cv-data.js, cover letter, application-questions.md, contacts); generate anything missing. Re-check the posting is still open. Then offer `/job-pipeline submit`.
+Set the job's status to `approved`. Verify the package is complete (analysis, cv-data.json, cover letter, application-questions.md, contacts); generate anything missing. Re-check the posting is still open. Then offer `/job-pipeline submit`.
 
 ## Mode: Assisted submission (human stays in the loop)
 
@@ -124,7 +124,7 @@ Submission is the one irreversible, outward-facing step — it is **never** done
 
 1. Job must be `approved` (or the user is asking interactively right now — that counts as approval).
 2. Open the apply page: `mcp__claude-in-chrome__tabs_create_mcp` → `mcp__claude-in-chrome__navigate` → `mcp__claude-in-chrome__read_page`.
-3. Fill every field from `application-questions.md` using `mcp__claude-in-chrome__form_input`; upload the CV PDF with `mcp__claude-in-chrome__file_upload` (ask for the path if no PDF exists in the package — or build it from cv-data.js first).
+3. Fill every field from `application-questions.md` using `mcp__claude-in-chrome__form_input`; upload the CV PDF with `mcp__claude-in-chrome__file_upload` (ask for the path if no PDF exists in the package — or build it from cv-data.json first).
 4. Refuse to proceed if any `⚠️ NEEDS INPUT` field is unresolved.
 5. **Stop before clicking the final submit button.** Screenshot the filled form (`mcp__claude-in-chrome__computer`, screenshot action), show it, and get an explicit yes. Only then click submit.
 6. Ledger → `submitted` with date; suggest sending the P1 outreach messages from the contacts file.

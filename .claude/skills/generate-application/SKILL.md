@@ -96,9 +96,9 @@ Write the raw parsed job description to `applications/[slug]/job-posting.md`. In
 
 Write the full analysis (Step 4 output) to `applications/[slug]/analysis.md`.
 
-## Step 8 — Generate cv-data.js
+## Step 8 — Generate cv-data.json
 
-Generate a targeted CV data file for this role. This is a CommonJS module that exports an object matching the schema in `src/_data/cvIris.js` (the canonical example of a targeted CV variant — use this as the schema reference, not `src/_data/cv.js`).
+Generate a targeted CV data file for this role. This is a **JSON** file (plain data, no code) holding an object matching the schema in `src/_data/cvIris.js` (the canonical example of a targeted CV variant — use this as the schema reference, not `src/_data/cv.js`).
 
 Apply tone and voice guidance from `references/tone-and-voice.md` when writing the profile statement and employment bullets.
 
@@ -108,23 +108,25 @@ Reframe employment bullets, profile statement, and skill rankings to match:
 - Concrete proof points with metrics from `references/kristian-profile.md`
 - Honest language — do not invent technologies or claim expertise not in the profile
 
-Save to `applications/[slug]/cv-data.js`.
+Save to `applications/[slug]/cv-data.json`.
 
 Also print instructions for the user to integrate it:
-1. Copy `cv-data.js` → `src/_data/cv[Company].js` (camelCase, e.g. `cvDeepMind.js`, `cvCrossref.js`)
+1. Copy `cv-data.json` → `src/_data/cv[Company].json` (camelCase, e.g. `cvDeepMind.json`, `cvCrossref.json`)
 2. Rebuild: `bun run build`
+
+JSON, not a `.js` module: the file is written after reading a stranger's job posting, and a `.js` data file is a program that runs whenever the CV is rendered or the site is built. `scripts/cv-to-pdf.js` parses `.json`; it still loads a legacy `.js` but warns, because that executes it.
 
 ## Step 8b — Render cv.pdf
 
-Render the targeted CV to a PDF straight from `cv-data.js` — no site build required. The script loads the same `cv.njk` layout/template, applies print styling, forces the Education section to start on page 2, and auto-shrinks the content to fit two A4 pages:
+Render the targeted CV to a PDF straight from `cv-data.json` — no site build required. The script loads the same `cv.njk` layout/template, applies print styling, forces the Education section to start on page 2, and auto-shrinks the content to fit two A4 pages:
 
 ```bash
-node scripts/cv-to-pdf.js "applications/[slug]/cv-data.js"
+node scripts/cv-to-pdf.js "applications/[slug]/cv-data.json"
 ```
 
 Output lands next to the data file as `applications/[slug]/[slug].pdf` (filename matches the folder). The script prints the fit scale and final page count.
 
-- If it warns `still N pages at the … floor`, the CV data is too long — trim bullets in `cv-data.js` and re-run rather than shipping 3+ pages.
+- If it warns `still N pages at the … floor`, the CV data is too long — trim bullets in `cv-data.json` and re-run rather than shipping 3+ pages.
 - Layout is tunable via flags (`--margin-top N` mm, `--section-gap N` px, `--pages N`, `--scale N`, `--no-fit`); run `node scripts/cv-to-pdf.js` with no args for the full list. Defaults produce the standard two-page layout — only pass flags when a specific CV needs it.
 
 ## Step 9 — Draft application-questions.md
@@ -180,7 +182,7 @@ Tell the user:
 - Folder path where files were saved
 - Which files were generated (including `[slug].pdf` and its final page count)
 - The apply deep link, how many form questions were found, and any `[FILL ME]` placeholders that need their input before submitting
-- How to integrate `cv-data.js` into the site
+- How to integrate `cv-data.json` into the site
 - One-line suggested email subject line for the application
 
 ## Reference Files
@@ -193,7 +195,7 @@ Tell the user:
 ## Scripts
 
 - **`scripts/fetch-application-form.sh <job-url>`** — Discover the apply deep link and extract application form questions (`{url, ats, apply_url, source, needs_browser, questions, form_text}` JSON). Handles Greenhouse, Lever, Ashby, Workable, SmartRecruiters, Factorial, and generic career pages. `needs_browser: true` signals the form must be read with browser tools.
-- **`scripts/cv-to-pdf.js <cv-data.js> [out.pdf] [flags]`** — Render a `cv-data.js` to a two-page A4 PDF via the site's `cv.njk` template and puppeteer, no Eleventy build. Auto-fits to `--pages` (default 2). Lives in the project root `scripts/`, not the skill dir.
+- **`scripts/cv-to-pdf.js <cv-data.json> [out.pdf] [flags]`** — Render a `cv-data.json` to a two-page A4 PDF via the site's `cv.njk` template and puppeteer, no Eleventy build. Auto-fits to `--pages` (default 2). Lives in the project root `scripts/`, not the skill dir.
 
 ## Notes
 

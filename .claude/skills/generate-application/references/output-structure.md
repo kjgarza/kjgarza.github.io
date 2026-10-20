@@ -12,8 +12,8 @@ applications/
     analysis.md               ← Deep analysis: score breakdown, gap mapping, positioning
     application-questions.md  ← Every question from the actual apply form, with drafted answers
     cover-letter.md           ← Final cover letter (greeting + 2 body paragraphs + concise close)
-    cv-data.js                ← CV data file ready to drop into src/_data/
-    [slug].pdf                ← Two-page CV PDF rendered from cv-data.js (filename = folder name)
+    cv-data.json                ← CV data file ready to drop into src/_data/
+    [slug].pdf                ← Two-page CV PDF rendered from cv-data.json (filename = folder name)
 ```
 
 ## application-questions.md
@@ -26,9 +26,9 @@ Sourced from the apply deep link (Greenhouse `#app`, Lever `/apply`, Ashby `/app
 
 If the form was unreadable (login/JS wall), the file still exists with the apply URL and a manual-check note.
 
-## cv-data.js
+## cv-data.json
 
-Drop this file into `src/_data/cv[Company].js` (camelCase — e.g. `cvDeepMind.js`, `cvCrossref.js`), then rebuild:
+Plain JSON, never a `.js` module: it is written after reading the posting, and a `.js` file would run on every render and build. Drop it into `src/_data/cv[Company].json` (camelCase — e.g. `cvDeepMind.json`, `cvCrossref.json`), then rebuild:
 
 ```bash
 bun run build
@@ -38,13 +38,13 @@ The site will pick up the new CV data automatically.
 
 ## [slug].pdf
 
-Rendered directly from `cv-data.js` — no site build needed:
+Rendered directly from `cv-data.json` — no site build needed:
 
 ```bash
-node scripts/cv-to-pdf.js "applications/[slug]/cv-data.js"
+node scripts/cv-to-pdf.js "applications/[slug]/cv-data.json"
 ```
 
-Two A4 pages, Education starts page 2, content auto-shrinks to fit. This is the file uploaded to the apply form's resume field. If the script warns it exceeds two pages at the shrink floor, trim `cv-data.js` and re-run.
+Two A4 pages, Education starts page 2, content auto-shrinks to fit. This is the file uploaded to the apply form's resume field. If the script warns it exceeds two pages at the shrink floor, trim `cv-data.json` and re-run.
 
 ## Naming Convention
 

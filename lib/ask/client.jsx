@@ -8,7 +8,7 @@ import { AskAnswer } from "./registry.jsx";
 
 const MESSAGE = "text-muted-foreground text-base font-medium";
 
-function App({ data, endpoint, form, links, region }) {
+function App({ data, endpoint, pageStyle, form, links, region }) {
   const { spec, isStreaming, error, send } = useUIStream({ api: endpoint });
 
   useEffect(() => {
@@ -44,7 +44,7 @@ function App({ data, endpoint, form, links, region }) {
     return <p className={MESSAGE}>Sorry, I couldn't answer that just now ({error.message}). Each suggested question links to the page that covers it.</p>;
   }
   if (!spec?.root) return isStreaming ? <p className={MESSAGE}>Thinking…</p> : null;
-  return <AskAnswer spec={spec} data={data} loading={isStreaming} />;
+  return <AskAnswer spec={spec} data={data} pageStyle={pageStyle} loading={isStreaming} />;
 }
 
 async function main() {
@@ -61,7 +61,7 @@ async function main() {
     return;
   }
   const links = [...document.querySelectorAll("a[data-question]")];
-  createRoot(region).render(<App data={data} endpoint={form.dataset.endpoint} form={form} links={links} region={region} />);
+  createRoot(region).render(<App data={data} endpoint={form.dataset.endpoint} pageStyle={form.dataset.pageStyle} form={form} links={links} region={region} />);
   form.hidden = false;
 }
 

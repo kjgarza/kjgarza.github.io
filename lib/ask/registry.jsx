@@ -1,13 +1,12 @@
-// React components for the /ask/ catalog. They reuse the markup and Tailwind
-// classes of the Nunjucks components (work-card.njk, tool-card.njk and the
-// button/badge macros in components/ui/) so answers look native.
+// React components for the /ask/ catalog, in both subpage styles (theme.pageStyle):
+// "cards" reuses the accent markup and Tailwind classes (work cards, tool cards,
+// the button/badge macros in components/ui/); "editorial" reuses the ed-* rows
+// from components/editorial.njk (styles in src/assets/css/editorial.css).
 // Tailwind scans this directory (@source in src/styles/tailwind.css).
 // Each one looks its id up in the site data and renders nothing when it's unknown.
 import { useMemo } from "react";
 import { defineRegistry, JSONUIProvider, Renderer } from "@json-render/react";
 import { createAskCatalog } from "./catalog.mjs";
-
-const TALLY_FORM = "3XjAKz";
 
 const BUTTON_BASE =
   "before:block before:rounded-lg before:absolute before:inset-0 inline-flex gap-3 relative items-center justify-center whitespace-nowrap rounded-lg text-base font-medium ring-offset-white disabled:pointer-events-none disabled:bg-neutral-100 disabled:text-neutral-500 disabled:shadow-none active:scale-[99%] active:transition-transform active:duration-75 active:ease-in-out hover:cursor-pointer w-fit";
@@ -18,7 +17,32 @@ const CARD = "bg-card border-border flex flex-col gap-2 rounded-2xl border-2 p-6
 
 const byId = (items) => new Map(items.map((i) => [i.id, i]));
 
-export function createAskRegistry(data) {
+// The ed-* row from components/editorial.njk (_body inside plainRow / datedRow)
+function EdRow({ title, href, newTab, arrow, serif, meta, text, aside }) {
+  const link = newTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
+  return (
+    <li className={aside ? "ed-row ed-row--plain ed-row--dated" : "ed-row ed-row--plain"}>
+      <div className="ed-row-body">
+        <h3 className={serif ? "ed-row-title ed-row-title--serif" : "ed-row-title"}>
+          {href ? (
+            <a href={href} {...link}>
+              {title}
+              {arrow && <> <span aria-hidden="true">↗</span></>}
+            </a>
+          ) : (
+            title
+          )}
+        </h3>
+        {meta && <p className="ed-row-meta">{meta}</p>}
+        {text && <p className="ed-row-text">{text}</p>}
+      </div>
+      {aside && <span className="ed-row-year">{aside}</span>}
+    </li>
+  );
+}
+
+export function createAskRegistry(data, { pageStyle = "cards" } = {}) {
+  const editorial = pageStyle === "editorial";
   const work = byId(data.work);
   const publications = byId(data.publications);
   const tools = byId(data.tools);
@@ -27,13 +51,23 @@ export function createAskRegistry(data) {
 
   const { registry } = defineRegistry(createAskCatalog(data), {
     components: {
-      Stack: ({ children }) => <div className="flex flex-col gap-6">{children}</div>,
+      // Editorial: one hairline list, so the answer reads like the subpages' row lists
+      Stack: ({ children }) => (editorial ? <ul className="ed-list">{children}</ul> : <div className="flex flex-col gap-6">{children}</div>),
 
-      Answer: ({ props }) => <p className="text-foreground text-lg font-medium">{props.text}</p>,
+      Answer: ({ props }) =>
+        editorial ? (
+          <li className="pb-4"><p className="ed-intro">{props.text}</p></li>
+        ) : (
+          <p className="text-foreground text-lg font-medium">{props.text}</p>
+        ),
 
       WorkCard: ({ props }) => {
         const w = work.get(props.id);
         if (!w) return null;
+        if (editorial) {
+          const href = w.status === "published" ? w.link : undefined;
+          return <EdRow title={w.title} href={href} meta={`${w.company} · ${w.tags.join(", ")}`} text={w.description} />;
+        }
         return (
           <div className="bg-card hover:border-border-strong border-border flex flex-col overflow-hidden rounded-lg border-2">
             <div className="flex flex-col gap-2 p-6">
@@ -62,6 +96,7 @@ export function createAskRegistry(data) {
       Publication: ({ props }) => {
         const p = publications.get(props.id);
         if (!p) return null;
+        if (editorial) return <EdRow title={p.title} href={p.id} newTab serif aside={p.publicationYear} />;
         return (
           <article className={CARD}>
             <h3 className="text-foreground text-lg font-bold">{p.title}</h3>
@@ -79,6 +114,7 @@ export function createAskRegistry(data) {
         const cs = caseStudies.get(props.slug);
         const section = cs && cs.sections.find((s) => s.id === props.section);
         if (!section) return null;
+        if (editorial) return <EdRow title={cs.title} href={cs.url} meta={section.heading} text={section.excerpt} />;
         return (
           <blockquote className={CARD}>
             <p className="text-primary font-mono text-sm font-medium">{cs.title} · {section.heading}</p>
@@ -91,6 +127,13 @@ export function createAskRegistry(data) {
       Timeline: ({ props }) => {
         const items = props.roles.map((id) => roles.get(id)).filter(Boolean);
         if (!items.length) return null;
+        if (editorial) {
+          return (
+            <>
+              {items.map((r) => <EdRow key={r.id} title={`${r.role}, ${r.company}`} text={r.summary} aside={r.period} />)}
+            </>
+          );
+        }
         return (
           <ol className={CARD}>
             {items.map((r) => (
@@ -107,6 +150,7 @@ export function createAskRegistry(data) {
       ToolCard: ({ props }) => {
         const t = tools.get(props.id);
         if (!t) return null;
+        if (editorial) return <EdRow title={t.name} href={t.link} newTab arrow meta={t.type} text={t.description} />;
         return (
           <div className="bg-card border-border flex h-fit w-fit flex-row gap-2 rounded-2xl border-2 p-4">
             <div className="flex w-full flex-col gap-1">
@@ -123,30 +167,20 @@ export function createAskRegistry(data) {
         );
       },
 
-      // Tally's embed script binds buttons present at load; answers arrive later, so open it directly
-      ContactCTA: () => (
-        <button
-          type="button"
-          className={BUTTON_PRIMARY}
-          data-tally-open={TALLY_FORM}
-          data-tally-layout="modal"
-          onClick={(e) => {
-            if (typeof window !== "undefined" && window.Tally) {
-              e.preventDefault();
-              window.Tally.openPopup(TALLY_FORM, { layout: "modal" });
-            }
-          }}
-        >
-          Get in touch
-        </button>
-      ),
+      // The site's contact is a mailto link (see components/home/hero.njk)
+      ContactCTA: () =>
+        editorial ? (
+          <li className="ed-row ed-row--plain"><a className="ed-link-strong w-fit" href={data.contact.href}>Get in touch →</a></li>
+        ) : (
+          <a className={BUTTON_PRIMARY} href={data.contact.href}>Get in touch</a>
+        ),
     },
   });
   return registry;
 }
 
-export function AskAnswer({ spec, data, loading = false }) {
-  const registry = useMemo(() => createAskRegistry(data), [data]);
+export function AskAnswer({ spec, data, pageStyle = "cards", loading = false }) {
+  const registry = useMemo(() => createAskRegistry(data, { pageStyle }), [data, pageStyle]);
   return (
     <JSONUIProvider registry={registry}>
       <Renderer spec={spec} registry={registry} loading={loading} />

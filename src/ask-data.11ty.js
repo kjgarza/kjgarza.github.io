@@ -7,7 +7,7 @@ module.exports = class {
     return { permalink: "/api/ask-data.json", eleventyExcludeFromCollections: true };
   }
 
-  render({ work, publications, tools, cv }) {
-    return JSON.stringify(buildAskData({ work, publications, tools, cv }));
+  render({ work, publications, tools, cv, site }) {
+    return JSON.stringify(buildAskData({ work, publications, tools, cv, site }));
   }
 };

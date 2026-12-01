@@ -10,7 +10,9 @@ import { AskAnswer } from "../lib/ask/registry.jsx";
 const root = path.resolve(import.meta.dir, "..");
 const fixture = (name) => JSON.parse(fs.readFileSync(path.join(import.meta.dir, "fixtures/ask", name), "utf8"));
 const data = buildAskData();
-const render = (spec) => renderToString(<AskAnswer spec={spec} data={data} />);
+const site = require(path.join(root, "src/_data/site.js"));
+const render = (spec, pageStyle) => renderToString(<AskAnswer spec={spec} data={data} pageStyle={pageStyle} />);
+const MAILTO = `mailto:${site.author.email}?subject=Hello%20from%20your%20website`;
 const decode = (s) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&");
 
 describe("registry", () => {
@@ -45,13 +47,15 @@ describe("registry", () => {
     expect(html).toContain("Technology Radar");
     expect(html).toContain('href="https://kjgarza.github.io/radar"');
   });
-  test("ContactCTA is the site's Tally button", () => {
-    expect(html).toContain('data-tally-open="3XjAKz"');
+  test("ContactCTA is the site's mailto link, with the homepage's subject", () => {
+    expect(html).toContain(`href="${MAILTO}"`);
+    expect(html).toContain("Get in touch");
+    expect(html).not.toMatch(/tally/i);
   });
   test("the refusal fixture renders only the answer and the contact button", () => {
     const refusal = decode(render(fixture("not-in-portfolio.json")));
     expect(refusal).toContain("That's not in my portfolio.");
-    expect(refusal).toContain('data-tally-open="3XjAKz"');
+    expect(refusal).toContain(`href="${MAILTO}"`);
     expect(refusal).not.toContain("Read case study");
   });
   test("an unknown id renders nothing instead of an invented card", () => {
@@ -66,17 +70,42 @@ describe("registry", () => {
     spec.elements.answer.props.text = '<img src=x onerror="alert(1)">';
     expect(render(spec)).not.toContain("<img");
   });
-  // Tailwind compiles site.css from the classes it finds in src/ and lib/ask/
+  // Tailwind compiles site.css from the classes it finds in src/ and lib/ask/;
+  // the editorial rows are plain CSS in editorial.css
   let css = "";
   beforeAll(() => {
     execSync("bun run build", { cwd: root, stdio: "pipe" });
-    css = fs.readFileSync(path.join(root, "_site/assets/css/site.css"), "utf8");
+    css = ["_site/assets/css/site.css", "src/assets/css/editorial.css"].map((f) => fs.readFileSync(path.join(root, f), "utf8")).join("\n");
   }, 120000);
-  test("every class the registry renders gets CSS from the site build", () => {
+  test.each(["cards", "editorial"])("every class the %s registry renders gets CSS", (pageStyle) => {
+    const out = render(fixture("answer-with-work.json"), pageStyle);
     // Tailwind escapes : [ ] % / . in selectors
     const escape = (c) => c.replace(/([:\[\]%\/.!])/g, "\\$1");
-    const classes = new Set([...html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
+    const classes = new Set([...out.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean)));
     const missing = [...classes].filter((c) => !css.includes(`.${escape(c)}`));
     expect(missing).toEqual([]);
+  });
+});
+
+describe("registry, editorial page style", () => {
+  const html = decode(render(fixture("answer-with-work.json"), "editorial"));
+  const items = (out) => [...out.matchAll(/<h3 class="ed-row-title[^"]*">([\s\S]*?)<\/h3>/g)].map((m) => m[1].replace(/<[^>]+>/g, "").replace(/\s*↗$/, "").trim());
+
+  test("renders the same items as the cards style, as ed-* rows", () => {
+    const work = data.work.find((w) => w.id === "datacite-usage-reports-api");
+    const pub = data.publications.find((p) => p.id === "https://doi.org/10.5438/vwp0-vz05");
+    const cs = data.caseStudies.find((c) => c.slug === "datacite-usage-reports-api");
+    expect(items(html)).toEqual([work.title, pub.title, cs.title, "AI Senior Software Engineer, Digital Science", "Product Designer, DataCite", "Technology Radar"]);
+    expect(html).not.toContain("bg-card");
+    expect(html).toContain('class="ed-intro"');
+  });
+  test("keeps the links: case study, DOI, tool and contact", () => {
+    for (const href of ["/work/datacite-usage-reports-api", "https://doi.org/10.5438/vwp0-vz05", "/work/datacite-usage-reports-api/", "https://kjgarza.github.io/radar", MAILTO]) {
+      expect(html, href).toContain(`href="${href}"`);
+    }
+    expect(html).toMatch(/<a class="ed-link-strong w-fit" href="mailto:/);
+  });
+  test("is one hairline list, not one list per item", () => {
+    expect((html.match(/<ul class="ed-list">/g) || []).length).toBe(1);
   });
 });

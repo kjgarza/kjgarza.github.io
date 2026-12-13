@@ -10,6 +10,10 @@ tags:
 heroImage: /assets/images/knowledge-graph-engine-hero.png
 permalink: /work/knowledge-graph-engine/
 passwordProtected: true
+publicSummary: |
+  Company knowledge lives in wikis, design docs, runbooks and READMEs that were never written for machines, and plain retrieval struggles with questions that span several of them. I architected a pipeline that reads those documents, extracts the people, projects, systems and concepts in them and how they relate, and stores the result as a knowledge graph in Postgres. AI agents query and traverse the graph over the Model Context Protocol (MCP), so they can answer multi-hop questions such as which services the team that owns a system depends on.
+
+  The pipeline is TypeScript on Effect-TS with a hexagonal (ports and adapters) design. Typed errors, retries and bounded concurrency keep LLM extraction reliable across a large corpus, a reconciliation step merges duplicate entities, and document sources or model providers can be swapped without touching the core.
 contentStyle: technical
 ---
 

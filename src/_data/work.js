@@ -7,9 +7,8 @@ module.exports = [
       "Architected a hexagonal Effect-TS pipeline that extracts a Postgres-backed knowledge graph from company documents and serves it to AI agents over MCP.",
     tags: ["Knowledge Graphs", "Effect-TS", "LLMs"],
     status: "published",
-    image: "/assets/images/knowledge-graph-engine-hero.png",
     link: "/work/knowledge-graph-engine",
-    featured: false,
+    featured: true,
     gridClass: "col-span-2 row-span-1",
   },
   {
@@ -20,9 +19,8 @@ module.exports = [
       "Built an LLM-powered catalogue that scans an entire GitHub org and answers \"does a repo already exist that does X?\" through an MCP server and web UI.",
     tags: ["LLMs", "MCP", "TypeScript"],
     status: "published",
-    image: "/assets/images/repo-atlas-hero.png",
     link: "/work/repo-atlas-catalogue",
-    featured: false,
+    featured: true,
     gridClass: "col-span-2 row-span-1",
   },
   {

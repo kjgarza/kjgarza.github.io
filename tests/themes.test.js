@@ -87,7 +87,7 @@ describe("homepage sections", () => {
 
   test.each(THEMES)("every %s case-study row links to a built case-study page", (theme) => {
     const hrefs = [...section(readHome(theme), "work-heading").matchAll(/<p class="ed-row-title"><a href="([^"]+)"/g)].map((m) => m[1]);
-    expect(hrefs.length).toBe(5);
+    expect(hrefs.length).toBe(workData.filter((w) => w.featured).length);
     for (const href of hrefs) {
       expect(href).toMatch(/^\/work\/[a-z0-9-]+\/$/);
       expect(fs.existsSync(path.join(outDir(theme), href, "index.html")), href).toBe(true);
@@ -103,7 +103,7 @@ describe("homepage sections", () => {
 
   test("only the accent theme shows case-study thumbnails", () => {
     const thumbs = (theme) => count(section(readHome(theme), "work-heading"), /<img\b/g);
-    expect(thumbs("accent")).toBe(5);
+    expect(thumbs("accent")).toBe(workData.filter((w) => w.featured && w.image).length);
     expect(thumbs("editorial")).toBe(0);
   });
 

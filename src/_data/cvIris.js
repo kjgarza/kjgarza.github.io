@@ -9,7 +9,7 @@ module.exports = {
 
   links: [
     { name: "LinkedIn", url: "https://www.linkedin.com/in/kjgarza" },
-    { name: "Github", url: "https://github.com/kristiangarza" },
+    { name: "GitHub", url: "https://github.com/kjgarza" },
     { name: "Portfolio", url: "https://kjgarza.github.io/" },
   ],
 
@@ -36,7 +36,7 @@ module.exports = {
 
   employment: [
     {
-      role: "AI Senior Software Engineer",
+      role: "Senior AI Software Engineer",
       company: "Digital Science",
       location: "Berlin",
       period: "2024 — Present",

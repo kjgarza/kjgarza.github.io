@@ -41,6 +41,13 @@ jobs:
         env:
           SITE_THEME: ${{ vars.SITE_THEME }}
 
+      # The homepage and /cv/ link to this PDF of the default CV (site.cvPdf).
+      - name: Render CV PDF
+        run: node scripts/cv-to-pdf.js src/_data/cv.js _site/cv/kristian-garza-cv.pdf
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+          CHROME_NO_SANDBOX: "1"
+
       - name: Deploy
         uses: peaceiris/actions-gh-pages@v3
         if: github.ref == 'refs/heads/main'

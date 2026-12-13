@@ -25,6 +25,11 @@ module.exports = [
     current: false
   },
   {
+    name: "CV",
+    href: "/cv/",
+    current: false
+  },
+  {
     name: "Writing",
     href: "https://kjgarza.substack.com",
     current: false,

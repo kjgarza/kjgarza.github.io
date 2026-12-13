@@ -1,6 +1,6 @@
 module.exports = {
   name: "Kristian Garza",
-  title: "AI Software Engineer",
+  title: "Senior AI Software Engineer",
   location: "Berlin, Germany",
   email: "kj.garza@gmail.com",
 
@@ -9,7 +9,7 @@ module.exports = {
 
   links: [
     { name: "LinkedIn", url: "https://www.linkedin.com/in/kjgarza" },
-    { name: "Github", url: "https://github.com/kristiangarza" },
+    { name: "GitHub", url: "https://github.com/kjgarza" },
     { name: "Portfolio", url: "https://kjgarza.github.io/" },
   ],
 
@@ -66,7 +66,7 @@ module.exports = {
 
   employment: [
     {
-      role: "AI Senior Software Engineer",
+      role: "Senior AI Software Engineer",
       company: "Digital Science",
       location: "Berlin",
       period: "2024\u2014 Present",
@@ -145,7 +145,7 @@ module.exports = {
       event: "Holtzbrinck Hackathon 2025",
       year: "2025",
       description:
-        "Build a no-code workflow-automation platform in a Next.js app that connects research staples such as Dimensions, Overleaf, and ReadCube, letting scholars stitch together cross-tool integrations in minutes and eliminating brittle, ad-hoc scripts. services through a no-code interface.",
+        "Built a no-code workflow-automation platform in a Next.js app that connects research staples such as Dimensions, Overleaf, and ReadCube, letting scholars stitch together cross-tool integrations in minutes instead of brittle, ad-hoc scripts.",
     },
   ],
 

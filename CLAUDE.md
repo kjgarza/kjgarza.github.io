@@ -97,7 +97,7 @@ All files export plain JS arrays/objects consumed as global template variables:
 
 ### CV pages
 
-`/cv/` renders only the default CV (`src/_data/cv.js`). Employer-specific variants are listed in `src/_data/cvVariants.js` and render at `/cv/<id>/`. Those pages are noindex, left out of the sitemap, and not linked from the site. The sheet markup is the `renderCV` macro in `components/cv-sheet.njk`, which `scripts/cv-to-pdf.js` also uses.
+`/cv/` renders only the default CV (`src/_data/cv.js`). Employer-specific variants are listed in `src/_data/cvVariants.js` and render at `/cv/<id>/`. Those pages are noindex, left out of the sitemap, and not linked from the site. The sheet markup is the `renderCV` macro in `components/cv-sheet.njk`, which `scripts/cv-to-pdf.js` also uses. `/cv/` is in the nav, and the homepage and `/cv/` link `site.cvPdf`, a PDF of the default CV that the deploy workflow renders into `_site/` after the build (`just cv-pdf` after `just build` locally; it is not committed).
 
 ### CSS / Styling
 

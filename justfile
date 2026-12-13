@@ -24,6 +24,10 @@ watch theme="accent":
 build-ghpages theme="accent":
     SITE_THEME={{theme}} bun x @11ty/eleventy
 
+# Render the default CV to the PDF the site links to (run after a build; CI does this on deploy)
+cv-pdf:
+    node scripts/cv-to-pdf.js src/_data/cv.js _site/cv/kristian-garza-cv.pdf
+
 # Clean build artifacts and dependencies
 clean:
     rm -rf _site node_modules

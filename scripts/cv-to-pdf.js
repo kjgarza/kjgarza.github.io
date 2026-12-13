@@ -214,7 +214,9 @@ async function main() {
   const contentW = A4_W - (opts.marginLeft + opts.marginRight) * MM;
   const contentH = A4_H - (opts.marginTop + opts.marginBottom) * MM;
 
-  const browser = await puppeteer.launch({ executablePath: CHROME });
+  // CI runners and containers that run as root need Chrome's sandbox off.
+  const args = process.env.CHROME_NO_SANDBOX ? ["--no-sandbox"] : [];
+  const browser = await puppeteer.launch({ executablePath: CHROME, args });
   try {
     const page = await browser.newPage();
     await page.setViewport({ width: Math.round(contentW), height: Math.round(contentH) });

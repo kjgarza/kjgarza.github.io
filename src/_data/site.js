@@ -12,6 +12,9 @@ module.exports = {
     linkedin: "https://www.linkedin.com/in/kjgarza",
     booking: "https://calendar.app.google/bzhLhP2NVcWHwma2A",
   },
+  // The default CV as a PDF. The deploy workflow renders it into _site with
+  // scripts/cv-to-pdf.js (`just cv-pdf` locally), so it only exists after a build.
+  cvPdf: "/cv/kristian-garza-cv.pdf",
   // Homepage hero (editorial theme): role line and focus-area chips
   role: "AI Software Engineer · Product Designer · Open Science",
   position: "Senior AI Software Engineer at Digital Science, Berlin",
@@ -47,7 +50,7 @@ module.exports = {
     ],
     email: "mailto:kj.garza+kjgarza@gmail.com",
     image: "https://kjgarza.github.io/assets/images/kristian-garza.jpg",
-    jobTitle: "AI Engineer",
+    jobTitle: "Senior AI Software Engineer",
     affiliation: {
       "@type": "Organization",
       "@id": "https://ror.org/02ktfc112",

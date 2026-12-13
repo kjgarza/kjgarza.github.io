@@ -15,6 +15,8 @@ module.exports = {
   // Homepage hero (editorial theme): role line and focus-area chips
   role: "AI Software Engineer · Product Designer · Open Science",
   position: "Senior AI Software Engineer at Digital Science, Berlin",
+  // Homepage hero, both themes: what he is looking for next. Empty string hides it.
+  lookingFor: "Open to senior AI engineering roles, Berlin or remote",
   focusAreas: [
     "LLM APIs & agents",
     "Knowledge graphs",

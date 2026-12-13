@@ -15,6 +15,9 @@
     <h1 class="home-headline">Solving complex problems, identifying smart solutions, in
       <span class="home-headline-accent">open science<svg class="home-doodle" aria-hidden="true" focusable="false" width="140" height="9" viewBox="0 0 140 9" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 6.5C40 2.5 90 2 139 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></h1>
   {% endif %}
+    {%- if site.lookingFor %}
+    <p class="home-seeking"><span class="home-seeking-dot" aria-hidden="true"></span>{{ site.lookingFor }}</p>
+    {%- endif %}
     <ul class="home-chips" aria-label="Focus areas">
       {%- for area in site.focusAreas %}
       <li>{{ area }}</li>

@@ -154,7 +154,9 @@ leads/
 
 ### Step 1 — Spawn 3 Parallel Subagents
 
-**Spawn all 3 agents simultaneously using the Task tool.** Each agent operates independently within its budget. Do not wait for one to finish before spawning the next.
+**Spawn all 3 agents simultaneously using the Task tool, each with `model: "haiku"`.** The work is mechanical (API sweeps, `jq` filters, WebSearch, page-text extraction) and scoring happens back in the caller, so a bigger model buys nothing here. Each agent operates independently within its budget. Do not wait for one to finish before spawning the next.
+
+Every agent returns only its `{title, company, url, posted_date}` list: no page text, no board dumps. Whatever it returns is re-read on every later turn of the caller.
 
 ---
 
@@ -186,7 +188,9 @@ Budget: max 5 **browser** career page fetches + LinkedIn browser search. Board A
 
    **Google DeepMind needs BOTH sources — sweep each:** the `deepmind` Greenhouse board carries only US roles (Mountain View / NYC / Seattle), and DeepMind's **London** roles are on Google Careers, reachable only via the `DeepMind` keyword query above. Skipping either one silently drops half of a Tier 1 company. See `references/job-sources.md` §2.
 
-1. Use `mcp__claude-in-chrome__navigate` to open each **remaining** career page (companies with no board API), then `mcp__claude-in-chrome__get_page_text` to extract roles:
+Browser rule for steps 1–2: use `mcp__claude-in-chrome__browser_batch` to navigate and extract several pages in one turn, not one `navigate` plus one `get_page_text` per turn. Each turn re-reads the agent's whole context, so the turn count drives the cost.
+
+1. Open each **remaining** career page (companies with no board API) and extract roles:
    - `https://holtzbrinck.com/en/jobs`
    - `https://careers.merantix-aicampus.com/jobs?filter=eyJzZWFyY2hhYmxlX2xvY2F0aW9ucyI6WyJCZXJsaW4sIEdlcm1hbnkiXX0%3D` (Merantix AI Campus network, Berlin-filtered — covers Merantix Momentum and portfolio companies)
    - On each career page, check for a "posted date" or "last updated" field; skip any role posted more than 5 months ago or marked closed.
@@ -302,9 +306,9 @@ Flag postings where the title doesn't match but the description signals latent n
 
 For each strong match (80%+): positioning frame, top 3 proof points, gaps, suggested angle.
 
-### Step 6 — Contact Discovery (Auto-trigger for Strong Matches)
+### Step 6 — Contact Discovery (only on request)
 
-For every strong match (80%+), automatically invoke the `find-linkedin-contacts` skill:
+Off by default: it is a long Chrome-driven LinkedIn session per job. Run it only when Kristian asks for contacts (or the caller passes `--contacts`). Otherwise end Step 5 with one line: "Contacts not searched; ask for them on any job you want to apply to." When requested, invoke the `find-linkedin-contacts` skill for each strong match (80%+):
 
 > "Now finding contacts at [Company] for the [Role Title] role..."
 
@@ -331,7 +335,7 @@ This runs the full contact workflow: scrape company site, search LinkedIn, class
 4. List only open, recent roles in a table with `URL` and `Posted` columns (clickable markdown links)
 5. Score each using the multi-dimensional matrix
 6. For top 3: provide positioning frame, proof points, gaps
-7. For any 80%+ match: invoke `find-linkedin-contacts` automatically
+7. Contacts only on request (see Step 6 of Mode 1)
 
 ---
 
@@ -387,7 +391,7 @@ This runs the full contact workflow: scrape company site, search LinkedIn, class
    - `needs_browser: true` → the form wasn't captured; open `apply_url` with `mcp__claude-in-chrome__navigate` + `mcp__claude-in-chrome__get_page_text` and read the rendered form (if browser tools are unavailable, extract questions from `form_text`, then try `WebFetch` on `apply_url`)
    - Still unreadable → include the `apply_url` in the package with an explicit "check the form manually before submitting" note — never silently skip it
 3. Generate cover letter + resume talking points + approach angle + **application form answers** (see below)
-4. Automatically invoke `find-linkedin-contacts` for this company+role
+4. Contacts only on request (see Step 6 of Mode 1); otherwise note that `find-linkedin-contacts` can be run for this company+role
 
 ### Application Form Answers
 

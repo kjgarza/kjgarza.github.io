@@ -37,7 +37,7 @@ This file is the contract for unattended decisions. Edit the numbers here; the p
 
 | Modified score | Action |
 |----------------|--------|
-| ≥ 75 | **AUTO-PREPARE** — full package + answers + contacts, no human prompt |
+| ≥ 75 | **AUTO-PREPARE** — full package + answers, no human prompt (contacts only on request) |
 | 60–74 | **NOTIFY-ONLY** — scored entry in report; human decides whether to prepare |
 | < 60 | **PASS** — ledger entry with one-line reason |
 

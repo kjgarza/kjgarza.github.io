@@ -250,10 +250,12 @@ async function main() {
   // A pipe rather than a localhost websocket, so it works with no network.
   // Chrome's sandbox cannot start inside sandbox-exec (the launch hangs), so a
   // caller that already denies network and most writes says --sandboxed.
+  // CI runners and containers that run as root set CHROME_NO_SANDBOX instead.
+  const noSandbox = opts.sandboxed || Boolean(process.env.CHROME_NO_SANDBOX);
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     pipe: true,
-    args: opts.sandboxed ? ["--no-sandbox"] : [],
+    args: noSandbox ? ["--no-sandbox"] : [],
   });
   try {
     const page = await browser.newPage();

@@ -171,10 +171,35 @@ describe("gated case studies", () => {
   });
 });
 
+describe("CV discoverability", () => {
+  const cvPdf = require("../src/_data/site.js").cvPdf;
+  test("the nav links to /cv/ on every page", () => {
+    for (const url of ["/", "/work/", "/tools/", "/publications/"]) {
+      expect(read(url), url).toContain('href="/cv/"');
+    }
+  });
+  test("the homepage and /cv/ link to the PDF download", () => {
+    expect(cvPdf).toMatch(/^\/cv\/.+\.pdf$/);
+    expect(read("/")).toContain(`href="${cvPdf}" download`);
+    expect(read("/cv/")).toContain(`href="${cvPdf}" download`);
+  });
+  test("every CV links the kjgarza GitHub account", () => {
+    for (const f of fs.readdirSync(path.join(root, "src/_data")).filter((f) => /^cv.*\.js$/.test(f) && f !== "cvVariants.js")) {
+      const cv = require(path.join(root, "src/_data", f));
+      const gh = cv.links.find((l) => /github/i.test(l.name));
+      expect(gh.url, f).toBe("https://github.com/kjgarza");
+    }
+  });
+});
+
 describe("structured data", () => {
   test("Person schema has a working image and a consistent job title", () => {
     const person = jsonLd(read("/")).find((s) => s["@type"] === "Person");
-    expect(person.jobTitle).toBe("AI Engineer");
+    // One title for the current role: schema.org, the CV header and the Digital Science entry
+    const cv = require("../src/_data/cv.js");
+    expect(person.jobTitle).toBe("Senior AI Software Engineer");
+    expect(cv.title).toBe(person.jobTitle);
+    expect(cv.employment.find((e) => e.company === "Digital Science").role).toBe(person.jobTitle);
     expect(person.image.startsWith(`${SITE}/`)).toBe(true);
     expect(fs.existsSync(path.join(out, new URL(person.image).pathname))).toBe(true);
     expect(person["@id"]).toBe(`${SITE}/#person`);

@@ -21,6 +21,7 @@
     font-family: inherit;
     transition: background 0.15s;
   }
+  a.cv-selector-btn { text-decoration: none; }
   .cv-selector-btn:hover { background: #f0f0f0; }
   .cv-export-btn {
     margin-left: 20px;
@@ -40,8 +41,14 @@
 <a href="/" class="cv-back-link" style="display:block">&larr; Back to site</a>
 
 <div class="cv-selector" id="cv-selector">
-  <button class="cv-selector-btn cv-export-btn" onclick="window.print()">
+  {%- if site and site.cvPdf and page and page.url == "/cv/" %}
+  <a class="cv-selector-btn cv-export-btn" href="{{ site.cvPdf }}" download>
     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-    Export PDF
+    Download PDF
+  </a>
+  {%- endif %}
+  <button class="cv-selector-btn" onclick="window.print()">
+    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    Print
   </button>
 </div>

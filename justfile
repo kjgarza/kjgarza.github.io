@@ -10,19 +10,19 @@ install:
 
 # Build the site for production. Theme: accent (default) or editorial, see src/_data/theme.js
 build theme="accent":
-    SITE_THEME={{theme}} bun run eleventy
+    SITE_THEME={{theme}} bun run build
 
 # Start development server with live reload, e.g. `just dev editorial`
 dev theme="accent":
-    SITE_THEME={{theme}} bun run eleventy --serve
+    SITE_THEME={{theme}} bun run dev
 
 # Watch for changes and rebuild, e.g. `just watch editorial`
 watch theme="accent":
-    SITE_THEME={{theme}} bun run eleventy --watch
+    SITE_THEME={{theme}} bun run watch
 
 # Build for GitHub Pages deployment (CI sets SITE_THEME from a repository variable)
 build-ghpages theme="accent":
-    SITE_THEME={{theme}} bun x @11ty/eleventy
+    SITE_THEME={{theme}} bun run build-ghpages
 
 # Render the default CV to the PDF the site links to (run after a build; CI does this on deploy)
 cv-pdf:
@@ -34,6 +34,10 @@ clean:
 
 # Clean and reinstall dependencies
 reinstall: clean install
+
+# Deploy the /ask/ endpoint (Cloudflare Worker; needs wrangler login)
+deploy-ask:
+    cd worker/ask && bunx wrangler deploy
 
 # Serve the built site locally (without rebuilding)
 serve:

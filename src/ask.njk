@@ -1,0 +1,63 @@
+---
+layout: layouts/base.njk
+title: Ask about my work
+description: Ask a question about Kristian Garza's work and get a short answer built from his real projects, case studies and publications.
+permalink: /ask/
+intro: Ask a question about my projects, roles or writing. A small Claude model picks the projects, case studies and papers that answer it, and they render here from the site's own content. It only knows what's published on this site.
+suggestedQuestions:
+  - question: Have you built AI products for researchers?
+    href: /work/
+  - question: What have you done with knowledge graphs?
+    href: /work/knowledge-graph-engine/
+  - question: Which design systems have you worked on?
+    href: /work/creating-a-design-system/
+  - question: What have you published on metadata and LLMs?
+    href: /publications/
+  - question: What side projects have you built with AI?
+    href: /tools/
+---
+{% from "components/ui/button.njk" import button %}
+{% from "components/editorial.njk" import pageHeader with context %}
+{#- theme.pageStyle: "editorial" = page header, hairline rows, text-link submit;
+    "cards" = the accent look. Same form, same questions, same order. The answer
+    region is filled by /assets/js/ask.js, which renders in the same style
+    (data-page-style on the form). -#}
+{%- set editorial = theme.pageStyle == "editorial" %}
+<div class="{{ 'ed-page' if editorial else 'flex w-full max-w-4xl flex-1 flex-col gap-6 p-4 md:p-12 xl:p-8' }}">
+  {{ pageHeader(title, "Ask", intro) if editorial else pageHeader(title, intro=intro) }}
+
+  {%- if site.askEndpoint %}
+  <form id="ask-form" class="flex flex-col gap-2{{ ' mb-10' if editorial }}" data-endpoint="{{ site.askEndpoint }}" data-page-style="{{ theme.pageStyle }}" hidden>
+    <label for="ask-question" class="{{ 'ed-label' if editorial else 'text-primary font-mono text-sm font-medium' }}">Your question</label>
+    <textarea id="ask-question" name="question" rows="2" maxlength="300" required class="bg-card border-border text-foreground w-full rounded-lg border-2 p-4 text-base font-medium" placeholder="Has Kristian built AI products for researchers?"></textarea>
+    {%- if editorial %}
+    <button type="submit" class="ed-link-strong w-fit">Ask →</button>
+    {%- else %}
+    {% call button("primary", class="w-fit", attrs='type="submit"') %}Ask{% endcall %}
+    {%- endif %}
+  </form>
+  {%- endif %}
+
+  <section class="{{ 'ed-section' if editorial else 'flex flex-col gap-2' }}" data-reveal aria-labelledby="ask-suggestions">
+    {%- if editorial %}
+    <h2 id="ask-suggestions" class="ed-label ed-label--ruled">Try asking</h2>
+    <ul class="ed-list">
+      {%- for s in suggestedQuestions %}
+      <li class="ed-row ed-row--plain"><div class="ed-row-body"><p class="ed-row-title"><a href="{{ s.href }}" data-question="{{ s.question }}">{{ s.question }}</a></p></div></li>
+      {%- endfor %}
+    </ul>
+    {%- else %}
+    <h2 id="ask-suggestions" class="text-primary font-mono text-sm font-medium">Try asking</h2>
+    <ul class="flex flex-col gap-1">
+      {%- for s in suggestedQuestions %}
+      <li><a href="{{ s.href }}" data-question="{{ s.question }}" class="text-primary text-base font-medium underline hover:no-underline">{{ s.question }}</a></li>
+      {%- endfor %}
+    </ul>
+    {%- endif %}
+  </section>
+
+  <div id="ask-answer" class="flex flex-col gap-6{{ ' mt-10' if editorial }}" aria-live="polite" aria-busy="false"></div>
+</div>
+{%- if site.askEndpoint %}
+<script type="module" src="/assets/js/ask.js"></script>
+{%- endif %}

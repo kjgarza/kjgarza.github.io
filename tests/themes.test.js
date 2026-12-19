@@ -17,7 +17,8 @@ const outDir = (theme) => path.join(root, ".cache", `theme-test-${theme}`);
 const build = (theme, output) =>
   spawnSync("bun", ["x", "@11ty/eleventy", `--output=${output}`], {
     cwd: root,
-    env: { ...process.env, SITE_THEME: theme },
+    // An endpoint, so /ask/ renders its form too
+    env: { ...process.env, SITE_THEME: theme, ASK_ENDPOINT: "https://ask.example.test/" },
     encoding: "utf8",
   });
 
@@ -329,8 +330,36 @@ describe("case studies", () => {
   });
 });
 
+const askFront = require("gray-matter")(fs.readFileSync(path.join(root, "src/ask.njk"), "utf8")).data;
+
+describe("ask page", () => {
+  const questions = (page) => [...page.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*data-question="([^"]+)"/g)].map((m) => [m[2], m[1]]);
+
+  test.each(THEMES)("the %s ask page lists the suggested questions in order, with their fallback links", (theme) => {
+    expect(questions(main(readPage(theme, "/ask/")))).toEqual(askFront.suggestedQuestions.map((q) => [q.question, q.href]));
+  });
+
+  test.each(THEMES)("the %s ask page has one H1, the form and the live answer region", (theme) => {
+    const page = main(readPage(theme, "/ask/"));
+    expect(count(page, /<h1[\s>]/g)).toBe(1);
+    expect(page).toContain(`data-page-style="${theme === "editorial" ? "editorial" : "cards"}"`);
+    expect(page).toMatch(/<textarea id="ask-question"/);
+    expect(page).toMatch(/<div [^>]*id="ask-answer"[^>]*aria-live="polite"/);
+  });
+
+  test("only the editorial ask page uses the page header and hairline rows", () => {
+    const editorial = main(readPage("editorial", "/ask/"));
+    expect(editorial).toContain('class="ed-page"');
+    expect(editorial).toContain('class="ed-page-header"');
+    expect(count(editorial, /class="ed-row ed-row--plain"/g)).toBe(askFront.suggestedQuestions.length);
+    const accent = main(readPage("accent", "/ask/"));
+    expect(accent).not.toContain("ed-page");
+    expect(accent).not.toContain("ed-row");
+  });
+});
+
 describe("subpage scroll reveal", () => {
-  const SUBPAGES = ["/work/", "/tools/", "/publications/", "/playground/"];
+  const SUBPAGES = ["/work/", "/tools/", "/publications/", "/playground/", "/ask/"];
 
   test.each(THEMES)("every %s subpage section opts in to the reveal", (theme) => {
     for (const url of SUBPAGES) {

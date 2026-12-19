@@ -11,6 +11,10 @@ tags:
 heroImage: /assets/images/nl2query-hero.png
 permalink: /work/query-translation-api/
 passwordProtected: true
+publicSummary: |
+  Dimensions holds publications, grants, clinical trials and patents, but searching it well used to mean knowing its query syntax. I architected and launched a Python service that lets people ask in plain language instead, for example "chemistry papers published in Nature after 2020", and turns the request into a precise Dimensions search. It sits behind the natural-language search that Dimensions launched in 2024.
+
+  An LLM extracts the entities and intent from the question, semantic search over pgvector embeddings resolves fuzzy names of researchers, journals and subjects, and a query builder for each facet produces the final search. I took it from concept to production on Docker and Kubernetes, with GitLab CI, Sentry and Prometheus.
 contentStyle: technical
 ---
 

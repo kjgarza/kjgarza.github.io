@@ -10,6 +10,10 @@ tags:
 heroImage: /assets/images/repo-atlas-hero.png
 permalink: /work/repo-atlas-catalogue/
 passwordProtected: true
+publicSummary: |
+  In a GitHub organisation with more than a thousand repositories, nobody holds the whole map, and GitHub search matches names and code rather than purpose. Repo Atlas scans every repository, has an LLM write a short description of what each one does, and indexes those descriptions so engineers can ask "does a repo already exist that does X?" and find the ones that already provide it.
+
+  The same catalogue serves people through a web UI and AI agents through an MCP server, so checking for existing work fits into automated workflows as well as a quick search before starting something new. I built it end to end in TypeScript.
 contentStyle: technical
 ---
 

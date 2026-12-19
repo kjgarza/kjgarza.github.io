@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /*
- * Render a cv-data.js file through the site's cv.njk layout/template and
+ * Render a cv-data.json file through the site's cv.njk layout/template and
  * print it to a PDF via puppeteer — no Eleventy build required.
  *
  * Usage:
- *   node scripts/cv-to-pdf.js <path-to-cv-data.js> [output.pdf] [--pages N] [--no-fit]
- *   node scripts/cv-to-pdf.js applications/2026-07-21-digitalscience-senior-ui-engineer/cv-data.js
+ *   node scripts/cv-to-pdf.js <path-to-cv-data.json> [output.pdf] [--pages N] [--no-fit]
+ *   node scripts/cv-to-pdf.js applications/2026-07-21-digitalscience-senior-ui-engineer/cv-data.json
+ *
+ * The data is written by a model that has read a stranger's job posting, so
+ * the render treats it as untrusted: JSON is parsed, never executed; every
+ * field is HTML-escaped; fonts are inlined and the page may load nothing but
+ * data: URLs. The kakapo bot also runs this under a no-network sandbox.
  *
  * By default the script shrinks the base print font size until the CV fits in
  * --pages (default 2) A4 pages.
@@ -95,7 +100,7 @@ const kebab = (k) => k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 
 function parseArgs(argv) {
   const positional = [];
-  const opts = { ...DEFAULTS, pages: 2, fit: true };
+  const opts = { ...DEFAULTS, pages: 2, fit: true, sandboxed: false };
   const numericFlags = new Map(
     Object.keys(DEFAULTS)
       .filter((k) => typeof DEFAULTS[k] === "number")
@@ -120,6 +125,8 @@ function parseArgs(argv) {
       opts.fit = false;
     } else if (a === "--no-education-page-break") {
       opts.educationPageBreak = false;
+    } else if (a === "--sandboxed") {
+      opts.sandboxed = true;
     } else if (a.startsWith("--")) {
       console.error(`Unknown flag: ${a}`);
       process.exit(1);
@@ -130,7 +137,7 @@ function parseArgs(argv) {
   return { positional, opts };
 }
 
-const USAGE = `Usage: node scripts/cv-to-pdf.js <cv-data.js> [output.pdf] [flags]
+const USAGE = `Usage: node scripts/cv-to-pdf.js <cv-data.json> [output.pdf] [flags]
 
 Layout flags (all values are numbers; defaults in brackets):
   --margin N                  all four margins, mm            [-]
@@ -151,6 +158,8 @@ Behaviour flags:
   --pages N                   page budget for auto-fit        [2]
   --no-fit                    skip the shrink-to-fit loop
   --no-education-page-break   let Education flow inline instead of starting page 2
+  --sandboxed                 the caller already confines this process (sandbox-exec);
+                              turn off Chrome's own sandbox, which cannot nest inside it
 `;
 
 // The CV macro uses Eleventy's {% icon "name" %} shortcode; mirror it as a Nunjucks tag
@@ -166,6 +175,27 @@ function IconExtension() {
     return new nunjucks.runtime.SafeString(phosphorIcon(...args));
   };
 }
+
+/* Model-written CV data. A .js file is a program, and loading it runs it with
+   this process's network and files, so only .json is read silently; .js still
+   works for packages made before the switch, with a warning. */
+function loadCvData(dataPath) {
+  if (dataPath.endsWith(".json")) return JSON.parse(fs.readFileSync(dataPath, "utf8"));
+  console.warn(`warning: ${path.basename(dataPath)} is JavaScript and is executed to load it; check it is only module.exports = {…}, or convert it to cv-data.json`);
+  return require(dataPath);
+}
+
+/* Source Sans 3 (OFL, scripts/fonts/source-sans-3) inlined as data: URLs, in
+   place of the layout's Google Fonts links, so the render needs no network. */
+const FONT_DIR = path.join(__dirname, "fonts", "source-sans-3");
+function localFontCss() {
+  const css = fs.readFileSync(path.join(FONT_DIR, "source-sans-3.css"), "utf8");
+  return css.replace(/url\(([^)]+\.woff2)\)/g, (_, file) => {
+    const b64 = fs.readFileSync(path.join(FONT_DIR, file)).toString("base64");
+    return `url(data:font/woff2;base64,${b64})`;
+  });
+}
+const GOOGLE_FONT_LINKS = /\s*<link[^>]*fonts\.(googleapis|gstatic)\.com[^>]*>/g;
 
 // The CV page as print-ready HTML: the site's cv.njk layout around the
 // renderCV macro, with the fitCss overrides injected into <head>.
@@ -185,9 +215,12 @@ function renderHtml(cv, opts) {
   const body = `${macroMatch[0]}\n<div class="cv-page">{{ renderCV(cv) }}</div>`;
   const combined = layout
     .replace("{{ content | safe }}", body)
-    .replace("</head>", `<style>${fitCss(opts)}</style>\n</head>`);
+    .replace(GOOGLE_FONT_LINKS, "")
+    .replace("</head>", `<style>${localFontCss()}</style>\n<style>${fitCss(opts)}</style>\n</head>`);
 
-  const env = new nunjucks.Environment(null, { autoescape: false });
+  // Escaped, unlike the site build: a field holding <img src="https://…">
+  // would otherwise make Chrome send a request while printing.
+  const env = new nunjucks.Environment(null, { autoescape: true });
   env.addExtension("icon", new IconExtension());
   return env.renderString(combined, { cv });
 }
@@ -200,7 +233,7 @@ async function main() {
   }
 
   const dataPath = path.resolve(process.cwd(), positional[0]);
-  const cv = require(dataPath);
+  const cv = loadCvData(dataPath);
 
   // Default output: <folder>/<folder-name>.pdf, e.g.
   // applications/2026-07-21-digitalscience-senior-ui-engineer.pdf
@@ -214,11 +247,27 @@ async function main() {
   const contentW = A4_W - (opts.marginLeft + opts.marginRight) * MM;
   const contentH = A4_H - (opts.marginTop + opts.marginBottom) * MM;
 
-  // CI runners and containers that run as root need Chrome's sandbox off.
-  const args = process.env.CHROME_NO_SANDBOX ? ["--no-sandbox"] : [];
-  const browser = await puppeteer.launch({ executablePath: CHROME, args });
+  // A pipe rather than a localhost websocket, so it works with no network.
+  // Chrome's sandbox cannot start inside sandbox-exec (the launch hangs), so a
+  // caller that already denies network and most writes says --sandboxed.
+  // CI runners and containers that run as root set CHROME_NO_SANDBOX instead.
+  const noSandbox = opts.sandboxed || Boolean(process.env.CHROME_NO_SANDBOX);
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    pipe: true,
+    args: noSandbox ? ["--no-sandbox"] : [],
+  });
   try {
     const page = await browser.newPage();
+    // Everything the page needs is inline; any other request is the data
+    // trying to reach out, and is refused.
+    await page.setRequestInterception(true);
+    page.on("request", (req) => {
+      const url = req.url();
+      if (url.startsWith("data:") || url === "about:blank") return req.continue();
+      console.warn(`blocked request: ${url.slice(0, 120)}`);
+      req.abort();
+    });
     await page.setViewport({ width: Math.round(contentW), height: Math.round(contentH) });
     await page.setContent(html, { waitUntil: "networkidle0" });
     await page.emulateMediaType("print");
@@ -280,4 +329,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { DEFAULTS, parseArgs, countPages, fitCss, renderHtml };
+module.exports = { DEFAULTS, parseArgs, countPages, fitCss, renderHtml, loadCvData };

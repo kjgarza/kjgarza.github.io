@@ -1,6 +1,6 @@
 ---
 name: job-pipeline
-description: Autonomous end-to-end job pipeline for Kristian — search, score, decide, prepare full application packages (CV, cover letter, application-form answers, contacts), track state, and notify. Use for "run the job pipeline", "what's in my pipeline", "any new jobs", scheduled/unattended job search runs, or when Kristian wants the whole search→apply flow without prompting each step. Composes find-kristian-jobs, generate-application, and find-linkedin-contacts.
+description: Autonomous end-to-end job pipeline for Kristian — search, score, decide, prepare full application packages (CV, cover letter, application-form answers; LinkedIn contacts on request), track state, and notify. Use for "run the job pipeline", "what's in my pipeline", "any new jobs", scheduled/unattended job search runs, or when Kristian wants the whole search→apply flow without prompting each step. Composes find-kristian-jobs, generate-application, and find-linkedin-contacts.
 argument-hint: "[run | status | evaluate <url> | approve <url-or-slug> | submit <url-or-slug>]"
 ---
 
@@ -26,7 +26,8 @@ Read `references/decision-policy.md` before scoring or deciding anything. It enc
 
 | Input | Mode |
 |-------|------|
-| `/job-pipeline` or `/job-pipeline run` | **Full run** (the default, also used by cron) |
+| `/job-pipeline` or `/job-pipeline run` | **Full run** (the default, also used by cron). Add `--contacts` to also run contact discovery |
+| `/job-pipeline contacts <url-or-slug>` | **Contact discovery** for one prepared job (see Contacts are opt-in) |
 | `/job-pipeline status` | **Status report** from the ledger |
 | `/job-pipeline approve <url-or-slug>` | Mark approved, proceed to submission prep |
 | `/job-pipeline submit <url-or-slug>` | **Assisted submission** via browser |
@@ -46,7 +47,7 @@ Before searching for anything new:
 1. Read `leads/pipeline.json`.
 2. Re-check every active posting: `python3 scripts/check-postings.py --apply --report leads/YYYY-MM-DD-posting-check.md`. It covers `prepared`/`notified`/`approved` **and** `submitted`/`interviewing`, using the Greenhouse/Ashby/Lever APIs and scrape-core (plain → Jina → raw HTML) for everything else. With `--apply` it expires closed pre-submit jobs and notes closed post-submit ones (status unchanged — a closed posting is not a rejection). Flag every expiry prominently in the final report ("missed: X closed before submission"). `LIKELY_CLOSED` rows (title gone from a non-ATS page) are never applied — eyeball them. Exit 1 means some checks were `UNKNOWN`: report the run degraded, don't read silence as "open". Also runs weekly on its own (launchd `com.kristiangarza.job-posting-check`).
 3. For every `prepared` job missing `answers: true`: generate `application-questions.md` now using generate-application Step 9, set `answers: true`.
-4. For every GO job missing `contacts: true`: invoke `find-linkedin-contacts`, save output to the package folder, set `contacts: true`.
+4. Only with `--contacts`: for every GO job missing `contacts: true`, invoke `find-linkedin-contacts`, save output to the package folder, set `contacts: true`. Without the flag, leave `contacts: false` and skip this step.
 5. Flag any job sitting in `prepared`/`notified` for more than 7 days — these are the leaks; speed is a stated goal.
 
 ### 2 — Search
@@ -57,7 +58,7 @@ Invoke the `find-kristian-jobs` skill, Full Search mode (its budgets and freshne
 
 Score each new posting with the find-kristian-jobs matrix, then apply the modifiers and thresholds from `references/decision-policy.md`. Record `score`, `recommendation`, and the decided action in the ledger (`scored`). Apply the policy actions:
 
-- **AUTO-PREPARE**: run the full generate-application skill (analysis, cv-data.js, cover letter, **application-questions.md**) and `find-linkedin-contacts`, end-to-end, without asking. Ledger → `prepared`, with `package`, `answers`, `contacts` fields set.
+- **AUTO-PREPARE**: run the full generate-application skill (analysis, cv-data.json, cover letter, **application-questions.md**) end-to-end, without asking. Ledger → `prepared`, with `package` and `answers` set and `contacts: false` (contacts run only with `--contacts`).
 - **NOTIFY-ONLY**: ledger → `scored`, include in report for human decision.
 - **PASS**: ledger → `passed` with one-line reason. Never silently drop a job — every discovered URL gets a ledger entry.
 
@@ -79,6 +80,42 @@ Then push the summary to Kristian (he is not at the terminal during scheduled ru
 
 One full run = find-kristian-jobs budgets + max 3 AUTO-PREPARE packages. If more than 3 jobs qualify, prepare the 3 highest-scored and leave the rest as `scored` with action `AUTO-PREPARE (deferred)` — the next run picks them up.
 
+**Start a full run in a fresh session.** A resumed session drags its old context into every orchestrator turn: the 2026-12-18 run started at 228k tokens and that alone was about a quarter of its cost. If the session already holds unrelated work, say so in the report.
+
+**Every subagent pays ~62k tokens of harness overhead before its prompt**, so spawn few and give each one a clear stop. Pass `model` explicitly on every Agent call:
+
+| Subagent | Model | Why |
+|----------|-------|-----|
+| find-kristian-jobs search agents 1–3 | `haiku` | Mechanical: board API sweeps, `jq` filters, WebSearch, page-text extraction |
+| Posting verification in Chrome | `haiku` | Read a page, report open/closed and posted date |
+| generate-application packages | `sonnet` | Writing quality matters; one agent per package |
+| find-linkedin-contacts (only with `--contacts`) | `sonnet` | Judgement on who to contact and drafting |
+
+### Verifying postings in Chrome
+
+Most postings never need a browser. Verify in this order and stop at the first source that answers:
+
+1. `fetch-job.sh` with all URLs in one batched call (Greenhouse, Ashby, Lever and plain pages, with a real `posted_date` and `status`).
+2. The board API (`fetch-board.sh`) for the company, if `fetch-job.sh` came back `unknown`.
+3. Chrome, only for what is left: LinkedIn job pages, the Getro (Merantix) board, and JS-only career pages.
+
+For step 3, spawn **one** `haiku` agent for all remaining URLs, capped at **10 URLs and 25 turns**. Its prompt must say:
+
+- Use `mcp__claude-in-chrome__browser_batch` to navigate and read several pages per turn. Never one `navigate` plus one `get_page_text` per turn: the 2026-12-18 run spent 75 turns (17% of the run) that way.
+- Prefer `javascript_tool` returning only title, company, location, posted date and an open/closed flag over `get_page_text`, which returns the whole page.
+- Return one line per URL: `url | open/closed/unknown | posted_date | title`. No page text.
+
+URLs over the cap stay `unknown` in the report; the next run picks them up.
+
+### Contacts are opt-in
+
+`find-linkedin-contacts` is the most expensive step per job (a Chrome-driven LinkedIn session) and outreach is never sent without approval anyway, so no mode runs it by default. It runs when:
+
+- the full run gets `--contacts`, or
+- Kristian runs `/job-pipeline contacts <url-or-slug>` for a job he is about to apply to: run `find-linkedin-contacts` for that one job, save the output to its package folder, set `contacts: true`.
+
+The run report lists prepared jobs with `contacts: false`, so he can pick which ones are worth it.
+
 ---
 
 ## Mode: Status report
@@ -97,11 +134,11 @@ Kristian found this posting himself and wants to know whether it fits and, if it
 2. **Fetch.** `bash .claude/skills/find-kristian-jobs/scripts/fetch-job.sh "<url>"`. Closed, or older than 5 months → ledger `expired` with a note, report, stop. Otherwise add the URL as `discovered` if it is new.
 3. **Score** with the find-kristian-jobs matrix, then the modifiers in `references/decision-policy.md`. Ledger → `scored` with `score`, `recommendation`, and the action.
 4. **Decide.** Kristian choosing the posting is the human decision NOTIFY-ONLY waits for, so the bar is the PASS line, not the AUTO-PREPARE one:
-   - modified score ≥ 60 → ledger `preparing`, then run generate-application end-to-end (analysis, cv-data.js, rendered CV, application-questions.md, cover letter) and `find-linkedin-contacts`. Ledger → `prepared` with `package`, `answers`, `contacts` set.
+   - modified score ≥ 60 → ledger `preparing`, then run generate-application end-to-end (analysis, cv-data.json, rendered CV, application-questions.md, cover letter). Ledger → `prepared` with `package` and `answers` set and `contacts: false`. No contact discovery (see Contacts are opt-in).
    - < 60 → ledger `passed` with the one-line reason in `notes`. No package.
 5. **Report** in the final message only — no run-summary file, no Telegram, no PushNotification; the caller relays it. At most eight plain-text lines: company and role, score and recommendation, the ledger status, the package path, every `⚠️ NEEDS INPUT` field, and the single next action (usually "review answers, then `/job-pipeline submit <url>`").
 
-Budget: one package, no optional research. When the caller states a time or money limit, write the ledger after each sub-step (`package` as soon as the folder exists, `answers`/`contacts` as each lands) so a run that is stopped still shows how far it got; a later `/job-pipeline approve` fills in what is missing. Hard rules apply unchanged: ledger first and last, never submit, never send outreach.
+Budget: one package, no optional research. When the caller states a time or money limit, write the ledger after each sub-step (`package` as soon as the folder exists, `answers` when it lands) so a run that is stopped still shows how far it got; a later `/job-pipeline approve` fills in what is missing. Hard rules apply unchanged: ledger first and last, never submit, never send outreach.
 
 ## Mode: EU-funding outreach scan (`cordis`)
 
@@ -116,7 +153,7 @@ These are organisations, not job URLs: **do not add them to `leads/pipeline.json
 
 ## Mode: Approve
 
-Set the job's status to `approved`. Verify the package is complete (analysis, cv-data.js, cover letter, application-questions.md, contacts); generate anything missing. Re-check the posting is still open. Then offer `/job-pipeline submit`.
+Set the job's status to `approved`. Verify the package is complete (analysis, cv-data.json, cover letter, application-questions.md); generate anything missing. Contacts stay opt-in: if `contacts` is false, mention `/job-pipeline contacts <url>` as an option, don't run it. Re-check the posting is still open. Then offer `/job-pipeline submit`.
 
 ## Mode: Assisted submission (human stays in the loop)
 
@@ -124,10 +161,10 @@ Submission is the one irreversible, outward-facing step — it is **never** done
 
 1. Job must be `approved` (or the user is asking interactively right now — that counts as approval).
 2. Open the apply page: `mcp__claude-in-chrome__tabs_create_mcp` → `mcp__claude-in-chrome__navigate` → `mcp__claude-in-chrome__read_page`.
-3. Fill every field from `application-questions.md` using `mcp__claude-in-chrome__form_input`; upload the CV PDF with `mcp__claude-in-chrome__file_upload` (ask for the path if no PDF exists in the package — or build it from cv-data.js first).
+3. Fill every field from `application-questions.md` using `mcp__claude-in-chrome__form_input`; upload the CV PDF with `mcp__claude-in-chrome__file_upload` (ask for the path if no PDF exists in the package — or build it from cv-data.json first).
 4. Refuse to proceed if any `⚠️ NEEDS INPUT` field is unresolved.
 5. **Stop before clicking the final submit button.** Screenshot the filled form (`mcp__claude-in-chrome__computer`, screenshot action), show it, and get an explicit yes. Only then click submit.
-6. Ledger → `submitted` with date; suggest sending the P1 outreach messages from the contacts file.
+6. Ledger → `submitted` with date; if a contacts file exists, suggest sending its P1 outreach messages.
 
 ---
 

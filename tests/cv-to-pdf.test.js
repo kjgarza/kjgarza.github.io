@@ -6,13 +6,15 @@ const { spawnSync } = require("node:child_process");
 const path = require("node:path");
 
 const SCRIPT = path.join(__dirname, "..", "scripts", "cv-to-pdf.js");
-const { DEFAULTS, parseArgs, countPages, fitCss, renderHtml } = require(SCRIPT);
+const { DEFAULTS, parseArgs, countPages, fitCss, renderHtml, loadCvData } = require(SCRIPT);
+const fs = require("node:fs");
+const os = require("node:os");
 const siteCv = require("../src/_data/cv.js");
 
 test("parseArgs: defaults, positionals and every numeric tunable as a kebab flag", () => {
   const { positional, opts } = parseArgs(["cv-data.js", "out.pdf"]);
   assert.deepEqual(positional, ["cv-data.js", "out.pdf"]);
-  assert.deepEqual(opts, { ...DEFAULTS, pages: 2, fit: true });
+  assert.deepEqual(opts, { ...DEFAULTS, pages: 2, fit: true, sandboxed: false });
 
   const flags = Object.keys(DEFAULTS).filter((k) => typeof DEFAULTS[k] === "number");
   const argv = flags.flatMap((k, i) => ["--" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()), String(i + 100)]);
@@ -26,6 +28,7 @@ test("parseArgs: --margin sets all four, behaviour switches", () => {
   assert.equal(opts.fit, false);
   assert.equal(opts.educationPageBreak, false);
   assert.equal(opts.pages, 3);
+  assert.equal(parseArgs(["--sandboxed"]).opts.sandboxed, true);
 });
 
 test("CLI: unknown flag and missing input exit 1", () => {
@@ -68,4 +71,29 @@ test("renderHtml renders the site CV with icons and the fit overrides", () => {
 test("renderHtml works for a minimal cv-data.js (the shape generate-application writes)", () => {
   const html = renderHtml({ ...siteCv, name: "Test Person", employment: siteCv.employment.slice(0, 1) }, DEFAULTS);
   assert.ok(html.includes("Test Person"));
+});
+
+// The data is model-written after reading a stranger's posting (kakapo D-22).
+test("cv-data.json is parsed, never executed", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cv-data-"));
+  const marker = path.join(dir, "ran");
+  const file = path.join(dir, "cv-data.json");
+  fs.writeFileSync(file, `require("fs").writeFileSync(${JSON.stringify(marker)}, "x"); module.exports = {}`);
+  assert.throws(() => loadCvData(file), SyntaxError);
+  assert.equal(fs.existsSync(marker), false, "the file's code did not run");
+  fs.writeFileSync(file, JSON.stringify({ name: "Test Person" }));
+  assert.deepEqual(loadCvData(file), { name: "Test Person" });
+});
+
+test("renderHtml escapes every field, so data cannot add markup that fetches", () => {
+  const html = renderHtml({ ...siteCv, title: 'Engineer <img src="https://evil.example/x">' }, DEFAULTS);
+  assert.ok(!html.includes("<img src=\"https://evil.example"), "no live <img> from the data");
+  assert.ok(!/<img[^>]*evil\.example/i.test(html));
+});
+
+test("renderHtml needs no network: fonts are inline, Google Fonts links are gone", () => {
+  const html = renderHtml(siteCv, DEFAULTS);
+  assert.ok(!/fonts\.(googleapis|gstatic)\.com/.test(html), "no Google Fonts links");
+  assert.match(html, /font-family: 'Source Sans 3'/);
+  assert.match(html, /url\(data:font\/woff2;base64,/);
 });

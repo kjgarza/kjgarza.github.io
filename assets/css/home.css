@@ -29,6 +29,7 @@
 }
 .home-role { font-size: 1.05rem; }
 .home-position { font-size: 0.875rem; color: var(--muted-foreground); }
+.home-interests { margin: 0; font-size: 0.9rem; font-weight: 500; color: var(--foreground); }
 .home-eyebrow { font-family: var(--font-mono); font-size: 0.8rem; font-weight: 500; color: var(--label); }
 .home-headline {
   margin: 0;

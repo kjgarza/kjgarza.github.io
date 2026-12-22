@@ -64,6 +64,7 @@ Two A4 pages, Education starts page 2, content auto-shrinks to fit. This is the 
 | URL | [Job URL] |
 | Apply URL | [apply deep link from fetch-application-form.sh] |
 | Form questions | [N found / unreadable — check manually] |
+| Claims to confirm | [story ids with status `notes` or `confirm`, or "none"] |
 | Open placeholders | [list of `[FILL ME]` items, or "none"] |
 | Date | [YYYY-MM-DD] |
 | Score | [XX]% |

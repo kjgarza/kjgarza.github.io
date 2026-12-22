@@ -57,6 +57,16 @@ Read the full candidate profile before scoring:
 .claude/skills/generate-application/references/kristian-profile.md
 ```
 
+Then read the story bank, a private file in the storage directory (not in this repo):
+
+```
+leads/story-bank.md
+```
+
+Read its "How to select" and "Index" sections now, and individual stories only after Step 4 has picked them. The bank is the source for evidence. It wins over the profile, older packages, and the `src/_data/cv*.js` variants wherever they disagree. If the file is missing, say so in the package README and fall back to the profile's case studies and positioning frames.
+
+Never copy story-bank content into a tracked file: this repo is public.
+
 Also read the scoring matrix and tone/voice reference:
 
 ```
@@ -71,7 +81,10 @@ Apply the multi-dimensional scoring matrix (see `references/scoring-matrix.md`).
 Produce for `analysis.md`:
 - Overall score (%)
 - Dimension-by-dimension breakdown with reasoning
-- Positioning frame (Lead/Principal Engineer, Engineering Manager, Head of, Staff Engineer)
+- Role shape, from the story bank's selection table, judged by what the posting says the person does and not by its title
+- Level and location facts: IC or lead, direct reports, office days, relocation. Write "not stated" where the posting is silent
+- Positioning frame (Lead/Principal Engineer, Engineering Manager, Head of, Staff Engineer). The frame sets the CV title and angle only; the evidence comes from the stories
+- **Stories picked**: 3-4 story ids from the bank, each with the requirement it answers, plus one line on what was left out and why. Follow the bank's limits on overused stories
 - Requirement → proof point mapping table (every listed requirement matched or flagged as a gap)
 - Honest gap assessment
 - Recommendation: GO / STRETCH / PASS
@@ -98,14 +111,19 @@ Write the full analysis (Step 4 output) to `applications/[slug]/analysis.md`.
 
 ## Step 8 — Generate cv-data.json
 
-Generate a targeted CV data file for this role. This is a **JSON** file (plain data, no code) holding an object matching the schema in `src/_data/cvIris.js` (the canonical example of a targeted CV variant — use this as the schema reference, not `src/_data/cv.js`).
+Generate a targeted CV data file for this role. This is a **JSON** file (plain data, no code) holding an object matching the schema in `src/_data/cvIris.js` (the canonical example of a targeted CV variant — use this as the schema reference, not `src/_data/cv.js`). Copy its structure only, never its text: its bullets carry claims the story bank corrects.
 
 Apply tone and voice guidance from `references/tone-and-voice.md` when writing the profile statement and employment bullets.
 
-Reframe employment bullets, profile statement, and skill rankings to match:
+Build the evidence from the stories picked in Step 4:
+- Start from each story's **CV bullet** and adjust wording to the posting. Keep its numbers and obey its **Do not say** line
+- Put picked stories first under their employer. Give an unpicked project one short bullet, or leave it out; keep every employer listed
+- Do not reuse bullets from earlier packages
+
+Then set the profile statement, skill rankings and bullet order to match:
 - The role's tech stack (prioritise skills they listed first)
 - The positioning frame chosen in Step 4
-- Concrete proof points with metrics from `references/kristian-profile.md`
+- Concrete proof points with metrics from the picked stories
 - Honest language — do not invent technologies or claim expertise not in the profile
 
 Save to `applications/[slug]/cv-data.json`.
@@ -154,16 +172,17 @@ respect any stated word/character limit, honest.]
 ```
 
 Rules:
+- Answer from the picked stories first. A question about leadership, conflict, stakeholders or failure may use another story from the bank that fits it better
 - Draft essay answers with the same voice rules as the cover letter (`references/tone-and-voice.md`) — no em dashes, no invented experience.
 - For yes/no screeners, answer honestly from the profile. If an honest answer is a knockout risk (e.g. "Do you have X?" and the profile says no), flag it prominently rather than fudging it.
-- For personal facts not in the profile (salary expectation, notice period, visa status, earliest start date), insert a `[FILL ME: …]` placeholder — never guess.
+- Salary, notice period, right to work and relocation answers are in `.claude/skills/job-pipeline/references/decision-policy.md`: use them. For personal facts in neither that file nor the profile, insert a `[FILL ME: …]` placeholder — never guess.
 - If the form could not be read at all, this file must still exist, containing the `apply_url` and a note telling the user to check the form manually before submitting.
 
 ## Step 10 — Generate Cover Letter via Agent
 
 Dispatch the `cover-letter-writer` agent with:
 - The job posting content
-- The analysis (positioning frame, top 3 proof points, gaps)
+- The analysis (positioning frame, gaps) and the full text of the two picked stories that best fit the role, including their **Do not say** lines. The letter uses only these
 - The company name and role title
 - Any essay questions from Step 2 that overlap with cover letter territory (so the letter and the form answers complement rather than repeat each other)
 
@@ -173,13 +192,14 @@ Invoke using the Agent tool with subagent_type matching the `cover-letter-writer
 
 ## Step 11 — Write README.md
 
-Write `applications/[slug]/README.md` using the template in `references/output-structure.md`. Status should be `Draft` by default. Include the `apply_url` and list any `[FILL ME]` placeholders still open.
+Write `applications/[slug]/README.md` using the template in `references/output-structure.md`. Status should be `Draft` by default. Include the `apply_url` and list any `[FILL ME]` placeholders still open. Add a "Claims to confirm" list naming every story used whose status is `notes` or `confirm`.
 
 ## Step 12 — Present Summary
 
 Tell the user:
 - Score and recommendation
 - Folder path where files were saved
+- Stories picked, and any claims to confirm before submitting
 - Which files were generated (including `[slug].pdf` and its final page count)
 - The apply deep link, how many form questions were found, and any `[FILL ME]` placeholders that need their input before submitting
 - How to integrate `cv-data.json` into the site
@@ -187,6 +207,7 @@ Tell the user:
 
 ## Reference Files
 
+- **`leads/story-bank.md`** — Private story bank: selection rules, evidence, and safe wording (outside the repo, via the `leads` symlink)
 - **`references/kristian-profile.md`** — Full candidate profile with proof points and tech stack
 - **`references/scoring-matrix.md`** — Scoring dimensions, thresholds, and proof point language
 - **`references/output-structure.md`** — Folder layout, file formats, and integration steps

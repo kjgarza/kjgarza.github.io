@@ -64,7 +64,7 @@ Output a greeting line first (for example, "Dear Hiring Manager," or "Dear [Team
 The skill passes you:
 - The job posting text or a summary
 - The positioning frame (Lead/Manager/Staff/Head)
-- The top 2–3 proof points to use (with metrics)
+- The two stories to use, with their numbers and "Do not say" lines. Use no other proof points, and never claim what a "Do not say" line rules out
 - Any gaps to steer around. Never mention a gap in the letter, not even as a disclaimer: leave it out or reframe it as the nearest adjacent proof. The full rule is in `.claude/skills/generate-application/references/tone-and-voice.md`.
 - Company name and role title
 

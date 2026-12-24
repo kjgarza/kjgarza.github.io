@@ -22,6 +22,9 @@ Record it before anything else, and close the open question. Write with the ledg
 bash ~/aves/marketplace-claude/plugins/job-search/skills/job-search/scripts/ledger.sh leads/pipeline.json upsert "<url>" status=submitted applied_on=2026-12-01
 ```
 
+- To close a lead that never answered: `status=rejected closed_reason="no response"`.
+- Never set `notes` here: the script replaces the field, and it holds the job's history.
+
 ## Choose
 
 Work already paid for comes before new work. Take the first line that applies, unless the journal gives a reason not to:

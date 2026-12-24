@@ -1,7 +1,7 @@
 ---
 name: job-pipeline
-description: Autonomous end-to-end job pipeline for Kristian — search, score, decide, prepare full application packages (CV, cover letter, application-form answers; LinkedIn contacts on request), track state, and notify. Use for "run the job pipeline", "what's in my pipeline", "any new jobs", scheduled/unattended job search runs, or when Kristian wants the whole search→apply flow without prompting each step. Composes find-kristian-jobs, generate-application, and find-linkedin-contacts.
-argument-hint: "[run | status | evaluate <url> | approve <url-or-slug> | submit <url-or-slug>]"
+description: Autonomous end-to-end job pipeline for Kristian — search, score, decide, prepare full application packages (CV, cover letter, application-form answers; LinkedIn contacts on request), track state, and notify. Use for "run the job pipeline", "what's in my pipeline", "how is my job search going", "what should I do next", "what needs a follow-up", "any new jobs", scheduled/unattended job search runs, or when Kristian wants the whole search→apply flow without prompting each step. Composes find-kristian-jobs, generate-application, and find-linkedin-contacts.
+argument-hint: "[run | status | owner | evaluate <url> | approve <url-or-slug> | submit <url-or-slug>]"
 ---
 
 # job-pipeline
@@ -17,6 +17,7 @@ End-to-end orchestrator. One invocation takes a job from *unknown* to *ready-to-
 - Never re-fetch, re-score, or re-prepare a URL that's already in the ledger unless its status is `discovered` or the user explicitly asks. This is what stops every run from redoing old work.
 - When a posting turns out closed/older than 5 months, set status `expired` with a note — keep the entry so it stays deduplicated.
 - Update the `updated` field on every write.
+- Outreach fields, all optional, dates as `YYYY-MM-DD`: `applied_on`, `last_contact_on` and `last_contact` (who Kristian last wrote to), `last_reply_on` and `last_reply` (last answer from a person; automatic receipts don't count), `follow_up_on` (a date Kristian chose). Set them only from explicit evidence, never by guessing from `updated`.
 
 ## Decision policy
 
@@ -29,6 +30,7 @@ Read `references/decision-policy.md` before scoring or deciding anything. It enc
 | `/job-pipeline` or `/job-pipeline run` | **Full run** (the default, also used by cron). Add `--contacts` to also run contact discovery |
 | `/job-pipeline contacts <url-or-slug>` | **Contact discovery** for one prepared job (see Contacts are opt-in) |
 | `/job-pipeline status` | **Status report** from the ledger |
+| `/job-pipeline owner [answer]`, "how is my job search going", "what should I do next", "what needs a follow-up" | **Owner**: one small step and at most one question. Read `references/owner-mode.md` and follow it |
 | `/job-pipeline approve <url-or-slug>` | Mark approved, proceed to submission prep |
 | `/job-pipeline submit <url-or-slug>` | **Assisted submission** via browser |
 | `/job-pipeline evaluate <url>` | **Evaluate one posting** Kristian handed over (also used by the kakapo bot's `/job`) |
@@ -164,7 +166,7 @@ Submission is the one irreversible, outward-facing step — it is **never** done
 3. Fill every field from `application-questions.md` using `mcp__claude-in-chrome__form_input`; upload the CV PDF with `mcp__claude-in-chrome__file_upload` (ask for the path if no PDF exists in the package — or build it from cv-data.json first).
 4. Refuse to proceed if any `⚠️ NEEDS INPUT` field is unresolved.
 5. **Stop before clicking the final submit button.** Screenshot the filled form (`mcp__claude-in-chrome__computer`, screenshot action), show it, and get an explicit yes. Only then click submit.
-6. Ledger → `submitted` with date; if a contacts file exists, suggest sending its P1 outreach messages.
+6. Ledger → `submitted` with `applied_on` set to today; if a contacts file exists, suggest sending its P1 outreach messages.
 
 ---
 

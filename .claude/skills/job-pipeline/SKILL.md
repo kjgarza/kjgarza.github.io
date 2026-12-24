@@ -21,7 +21,7 @@ End-to-end orchestrator. One invocation takes a job from *unknown* to *ready-to-
 
 ## Decision policy
 
-Read `references/decision-policy.md` before scoring or deciding anything. It encodes Kristian's goals (innovation, compensation, speed) as score modifiers and action thresholds. The policy decides what happens to each job — not the user, not ad-hoc judgment.
+Read `references/decision-policy.md` before scoring or deciding anything. It is personal, so it is a local file that git ignores: if it is missing, stop and say so, never guess its values or work in a checkout without it. It encodes Kristian's goals (innovation, compensation, speed) as score modifiers and action thresholds. The policy decides what happens to each job — not the user, not ad-hoc judgment.
 
 ## Command routing
 

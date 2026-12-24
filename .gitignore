@@ -165,3 +165,9 @@ __pycache__/
 CLAUDE.local.md
 .claude/worktrees/
 .claude/settings.local.json
+
+# Job-search settings: personal, kept as local files only
+/.claude/skills/job-pipeline/references/decision-policy.md
+/.claude/skills/find-kristian-jobs/references/target-companies.md
+/.claude/skills/find-kristian-jobs/references/job-sources.md
+/src/_data/cv[A-Z]*.json

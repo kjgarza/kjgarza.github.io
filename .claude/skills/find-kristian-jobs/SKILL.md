@@ -14,6 +14,8 @@ Before proceeding, read these reference files for full context:
 - `references/target-companies.md` — Curated target company list across three tiers
 - `references/job-sources.md` — Which sources to sweep and the cheapest correct way to read each (board API slugs, Google/Jina, browser, WebSearch)
 
+The last two are personal, so they are local files that git ignores. If one is missing, stop and say so.
+
 ## Scripts
 
 Bundled helper scripts live in the `scripts/` subfolder of this skill:

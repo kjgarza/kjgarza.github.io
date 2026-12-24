@@ -28,13 +28,7 @@ If the form was unreadable (login/JS wall), the file still exists with the apply
 
 ## cv-data.json
 
-Plain JSON, never a `.js` module: it is written after reading the posting, and a `.js` file would run on every render and build. Drop it into `src/_data/cv[Company].json` (camelCase — e.g. `cvDeepMind.json`, `cvCrossref.json`), then rebuild:
-
-```bash
-bun run build
-```
-
-The site will pick up the new CV data automatically.
+Plain JSON, never a `.js` module: it is written after reading the posting, and a `.js` file would run on every render and build. Never copy it into `src/_data/`: the site is public.
 
 ## [slug].pdf
 
@@ -68,5 +62,4 @@ Two A4 pages, Education starts page 2, content auto-shrinks to fit. This is the 
 | Date | [YYYY-MM-DD] |
 | Score | [XX]% |
 | Status | Applied / Draft / Rejected / Interview |
-| Variant ID | [id used in cv-variants.js] |
 ```

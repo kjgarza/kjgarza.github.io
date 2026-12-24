@@ -123,24 +123,14 @@ describe("meta descriptions", () => {
 });
 
 describe("CV", () => {
-  const variants = ["iris", "anthro", "mistral"];
-  test("/cv/ renders only the default CV", () => {
-    const html = read("/cv/");
-    expect(count(html, /<h1[\s>]/g)).toBe(1);
-    expect(html).not.toContain("cv-variant-iris");
-    expect(html).not.toMatch(/Iris AI|Mistral|Anthropic –/);
+  test("/cv/ renders the default CV", () => {
+    expect(count(read("/cv/"), /<h1[\s>]/g)).toBe(1);
   });
-  test("variants live on their own noindex pages, unlisted and unlinked", () => {
-    for (const v of variants) {
-      const html = read(`/cv/${v}/`);
-      expect(isNoindex(html), v).toBe(true);
-      expect(count(html, /<h1[\s>]/g)).toBe(1);
-      expect(sitemapUrls).not.toContain(`/cv/${v}/`);
-    }
-    for (const file of allHtml) {
-      const html = fs.readFileSync(file, "utf8");
-      for (const v of variants) expect(html, file).not.toContain(`href="/cv/${v}/"`);
-    }
+  test("no tailored CV is published: /cv/ is the only CV page and cv.js the only CV data", () => {
+    const pages = allHtml.map((f) => path.relative(out, f)).filter((f) => f.startsWith(`cv${path.sep}`));
+    expect(pages).toEqual([path.join("cv", "index.html")]);
+    const data = fs.readdirSync(path.join(root, "src/_data")).filter((f) => /^cv/.test(f)).sort();
+    expect(data).toEqual(["cv.js", "cvVariants.js"]);
   });
 });
 

@@ -98,7 +98,7 @@ Write the full analysis (Step 4 output) to `applications/[slug]/analysis.md`.
 
 ## Step 8 — Generate cv-data.json
 
-Generate a targeted CV data file for this role. This is a **JSON** file (plain data, no code) holding an object matching the schema in `src/_data/cvIris.js` (the canonical example of a targeted CV variant — use this as the schema reference, not `src/_data/cv.js`).
+Generate a targeted CV data file for this role. This is a **JSON** file (plain data, no code) holding an object matching the schema in `src/_data/cv.js` (same fields and nesting; the wording is yours to tailor).
 
 Apply tone and voice guidance from `references/tone-and-voice.md` when writing the profile statement and employment bullets.
 
@@ -110,9 +110,7 @@ Reframe employment bullets, profile statement, and skill rankings to match:
 
 Save to `applications/[slug]/cv-data.json`.
 
-Also print instructions for the user to integrate it:
-1. Copy `cv-data.json` → `src/_data/cv[Company].json` (camelCase, e.g. `cvDeepMind.json`, `cvCrossref.json`)
-2. Rebuild: `bun run build`
+Never copy it into `src/_data/`: the site is public, and so is every page built from that folder.
 
 JSON, not a `.js` module: the file is written after reading a stranger's job posting, and a `.js` data file is a program that runs whenever the CV is rendered or the site is built. `scripts/cv-to-pdf.js` parses `.json`; it still loads a legacy `.js` but warns, because that executes it.
 

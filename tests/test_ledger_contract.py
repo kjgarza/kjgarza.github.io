@@ -76,6 +76,8 @@ def test_dates(jobs):
         assert j["deadline"] is None or ISO.fullmatch(j["deadline"]), url
         # posted_date may carry a note, e.g. "2026-09-21 (Greenhouse updated_at)"
         assert j["posted_date"] is None or ISO.match(j["posted_date"]) or j["posted_date"].startswith("unknown"), url
+        for field in ("applied_on", "last_contact_on", "last_reply_on", "follow_up_on"):
+            assert j.get(field) is None or ISO.fullmatch(j[field]), (url, field)
 
 
 def test_packages_exist_on_disk(jobs):

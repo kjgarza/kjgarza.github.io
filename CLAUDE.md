@@ -142,3 +142,7 @@ This repo doubles as Kristian's job-search system. The orchestrator is the `job-
 - **EU-funding outreach**: `/job-pipeline cordis` runs `scripts/cordis-leads.py` — ranks organisations winning Horizon Europe money in the AI × research-ecosystem niche and lists open calls, into `leads/cordis/`. Cold-outreach targets, not postings; kept out of `pipeline.json`.
 - **Packages**: `applications/YYYY-MM-DD-[company]-[role-slug]/` — every package must include `application-questions.md` (draft answers for the actual ATS form; questions come from `fetch-application-form.sh`, falling back to `fetch-job.sh` `.questions`).
 - **Hard rule**: never submit an application or send outreach without explicit human approval.
+
+## Verification
+
+Run the `verify` skill with `--quick` before a commit, and in full before saying work is done. Report with its report.md. A state without evidence is not verified.

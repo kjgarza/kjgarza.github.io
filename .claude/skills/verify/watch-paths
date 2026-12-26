@@ -1,0 +1,8 @@
+# Path prefixes whose edits need a verify report.
+src/
+lib/
+.eleventy.js
+package.json
+bun.lock
+scripts/cv-to-pdf.js
+scripts/fonts/

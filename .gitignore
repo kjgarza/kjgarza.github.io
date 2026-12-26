@@ -171,3 +171,6 @@ CLAUDE.local.md
 /.claude/skills/find-kristian-jobs/references/target-companies.md
 /.claude/skills/find-kristian-jobs/references/job-sources.md
 /src/_data/cv[A-Z]*.json
+
+# Verify skill: run evidence
+.verify/

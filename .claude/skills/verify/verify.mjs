@@ -111,6 +111,8 @@ async function setup() {
       pdfError = failure(e)
     }
   }
+  const broken = Object.entries(buildErrors)[0]
+  if (broken && process.argv.includes('--doctor')) throw new CouldNotRun(`the ${broken[0]} build failed: ${broken[1]}`)
   const server = http.createServer(serve)
   await new Promise((resolve, reject) => server.once('error', reject).listen(PORT, '127.0.0.1', resolve))
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(130))
@@ -321,7 +323,9 @@ for (const t of THEMES) {
     ok(studies.length, 'no open case study found')
     for (const study of studies) {
       await open(page, '/work/')
-      await page.locator(`main a[href="${study.url}"], main a[href="${study.url.replace(/\/$/, '')}"]`).first().click()
+      const listed = data('work').some((w) => w.featured && w.status === 'published' && `${w.link.replace(/\/$/, '')}/` === study.url)
+      if (listed) await page.locator(`main a[href="${study.url}"], main a[href="${study.url.replace(/\/$/, '')}"]`).first().click()
+      else await open(page, study.url)
       await page.waitForURL((u) => u.pathname === study.url)
       same(await texts(page, 'h1.cs-title'), [squash(study.title)], `title of ${study.slug}`)
       if (study.hero) ok(await page.locator('.cs-hero img').count(), `${study.slug}: no hero image`)
@@ -337,6 +341,7 @@ for (const t of THEMES) {
     const studies = caseStudies().filter((s) => s.gated)
     ok(studies.length, 'no protected case study found')
     for (const study of studies) {
+      ok(study.sample, `${study.slug}: no plain sentence found to look for, so the gate cannot be checked`)
       await open(page, study.url)
       same(await texts(page, 'h1.cs-title'), [squash(study.title)], `title of ${study.slug}`)
       if (study.hero) ok(await page.locator('.cs-hero img').count(), `${study.slug}: no hero image`)
@@ -345,7 +350,7 @@ for (const t of THEMES) {
       await Promise.all([page.waitForNavigation(), page.click('.cs-password-gate button[type="submit"]')])
       same(pathOf(page), study.url, 'page after submitting')
       ok(await page.locator('.cs-password-gate').isVisible(), `${study.slug}: the gate is gone after submitting`)
-      ok(!study.sample || !squash(await page.content()).includes(squash(study.sample)), `${study.slug}: protected text is in the page`)
+      ok(!squash(await page.content()).includes(squash(study.sample)), `${study.slug}: protected text is in the page`)
       await snap(study.slug)
     }
   })
@@ -425,7 +430,7 @@ drivers['agents.files'] = async (outDir) => {
   for (const s of studies) {
     ok(llms.includes(s.title) && full.includes(s.title), `llms files do not list ${s.slug}`)
     if (s.gated) {
-      ok(!s.sample || !(llms + full).includes(s.sample), `llms files hold protected text of ${s.slug}`)
+      ok(s.sample && !(llms + full).includes(s.sample), `llms files hold protected text of ${s.slug}`)
       same((await fetch(`${BASE}${s.url}index.md`)).status, 404, `markdown mirror of protected ${s.slug}`)
     } else {
       ok(s.sample && full.includes(s.sample), `llms-full.txt lacks the text of ${s.slug}`)
